@@ -1,0 +1,102 @@
+using NetProto.Core;
+using NetProto.Game;
+using NetProto.Net;
+using NetProto.Utp;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace NetProto.App
+{
+    /// <summary>
+    /// Composition root (Bootstrap scene). Builds the DI registry, creates the
+    /// NetworkManager + session manager, picks the network backend in exactly
+    /// one place, then moves to the menu scene.
+    /// </summary>
+    public sealed class AppInstaller : MonoBehaviour
+    {
+        static readonly string[] NetworkPrefabPaths =
+        {
+            "Prefabs/SessionSync",
+            "Prefabs/PlayerState",
+            "Prefabs/PlayerCharacter",
+            "Prefabs/PhysicsItem"
+        };
+
+        void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+            Application.runInBackground = true;
+
+            CliArgs.Current = CliArgs.Parse();
+            var cli = CliArgs.Current;
+
+            var registry = Services.Registry;
+            registry.Register<IPlayerIdentity>(new LocalGuidIdentity());
+            registry.Register<IStatsService>(new StubStatsService());
+            registry.Register<ILobbyService>(new NullLobbyService());
+            registry.Register<IPlayerDirectory>(new PlayerDirectory());
+            registry.Register<ISessionHooks>(new GameSessionHooks());
+
+            // Backend selection: the single place a transport swap happens.
+            var backend = CreateBackend(cli);
+            registry.Register<INetworkBackend>(backend);
+
+            var nmGo = new GameObject("NetworkManager");
+            DontDestroyOnLoad(nmGo);
+            var nm = nmGo.AddComponent<NetworkManager>();
+            RegisterNetworkPrefabs(nm);
+
+            var session = nmGo.AddComponent<NetSessionManager>();
+            session.Init(backend);
+            registry.Register<ISessionService>(session);
+            session.SessionEnded += OnSessionEnded;
+
+            LoadingOverlay.Create();
+
+            SceneManager.LoadScene(SessionProtocol.MenuScene);
+        }
+
+        static INetworkBackend CreateBackend(CliArgs cli)
+        {
+            switch (cli.Backend.ToLowerInvariant())
+            {
+                case "steam":
+                    Debug.LogWarning("[AppInstaller] Steam backend not implemented; falling back to UTP");
+                    goto default;
+                default:
+                    return new UtpBackend
+                    {
+                        SimDelayMs = cli.SimDelay,
+                        SimJitterMs = cli.SimJitter,
+                        SimDropRate = cli.SimDrop
+                    };
+            }
+        }
+
+        static void RegisterNetworkPrefabs(NetworkManager nm)
+        {
+            foreach (var path in NetworkPrefabPaths)
+            {
+                var prefab = Resources.Load<GameObject>(path);
+                if (prefab == null)
+                    Debug.LogError($"[AppInstaller] Missing network prefab Resources/{path}");
+                else
+                    nm.AddNetworkPrefab(prefab);
+            }
+        }
+
+        static void OnSessionEnded(SessionEndInfo info)
+        {
+            if (info.Reason != SessionEndReason.LeftBySelf || !string.IsNullOrEmpty(info.Message))
+                SessionMessages.LastSessionEnd = string.IsNullOrEmpty(info.Message)
+                    ? ReasonText.Describe(info.Reason)
+                    : info.Message;
+            else
+                SessionMessages.LastSessionEnd = string.Empty;
+
+            if (SceneManager.GetActiveScene().name != SessionProtocol.MenuScene)
+                SceneManager.LoadScene(SessionProtocol.MenuScene);
+        }
+    }
+}

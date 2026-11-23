@@ -1,0 +1,27 @@
+{
+    "name": "NetProto.EditorTools",
+    "rootNamespace": "NetProto.EditorTools",
+    "references": [
+        "NetProto.Core",
+        "NetProto.Net",
+        "NetProto.Game",
+        "NetProto.Utp",
+        "NetProto.App",
+        "Unity.Netcode.Runtime",
+        "Unity.Netcode.Components",
+        "Unity.Networking.Transport",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

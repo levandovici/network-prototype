@@ -1,0 +1,24 @@
+{
+    "name": "NetProto.App",
+    "rootNamespace": "NetProto.App",
+    "references": [
+        "NetProto.Core",
+        "NetProto.Net",
+        "NetProto.Game",
+        "NetProto.Utp",
+        "Unity.Netcode.Runtime",
+        "Unity.Netcode.Components",
+        "Unity.Networking.Transport",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
