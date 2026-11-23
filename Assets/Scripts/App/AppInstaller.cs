@@ -45,6 +45,9 @@ namespace NetProto.App
             var nmGo = new GameObject("NetworkManager");
             DontDestroyOnLoad(nmGo);
             var nm = nmGo.AddComponent<NetworkManager>();
+            // NetworkConfig is a serialized field: it is null on a runtime-created
+            // NetworkManager, so create it before registering prefabs/transport.
+            if (nm.NetworkConfig == null) nm.NetworkConfig = new NetworkConfig();
             RegisterNetworkPrefabs(nm);
 
             var session = nmGo.AddComponent<NetSessionManager>();

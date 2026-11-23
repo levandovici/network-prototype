@@ -134,7 +134,7 @@ namespace NetProto.EditorTools
             var so = new SerializedObject(assets[0]);
             var prop = so.FindProperty("activeInputHandler");
             if (prop == null) return;
-            prop.enumValueIndex = 2;
+            prop.intValue = 2;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
     }

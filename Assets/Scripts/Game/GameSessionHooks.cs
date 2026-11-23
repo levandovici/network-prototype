@@ -28,7 +28,7 @@ namespace NetProto.Game
             netObj.ChangeOwnership(clientId);
             var state = go.GetComponent<PlayerStateObject>();
             state.PlayerName.Value = playerName;
-            state.ColorIndex.Value = (int)(clientId % PlayerStateObject.Palette.Length);
+            state.ColorIndex.Value = (int)(clientId % (ulong)PlayerStateObject.Palette.Length);
         }
 
         public void ServerClientLeft(ulong clientId)

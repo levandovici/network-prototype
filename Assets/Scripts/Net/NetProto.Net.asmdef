@@ -5,7 +5,8 @@
         "NetProto.Core",
         "Unity.Netcode.Runtime",
         "Unity.Netcode.Components",
-        "Unity.Networking.Transport"
+        "Unity.Networking.Transport",
+        "Unity.Collections"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -55,8 +55,8 @@ namespace NetProto.Utp
         void ApplySimulator()
         {
             if (SimDelayMs <= 0 && SimJitterMs <= 0 && SimDropRate <= 0f) return;
-            _transport.SetDebugSimulatorParameters(SimDelayMs, SimJitterMs, SimDropRate);
-            Debug.Log($"[UtpBackend] Debug simulator: delay={SimDelayMs} jitter={SimJitterMs} drop={SimDropRate}");
+            _transport.SetDebugSimulatorParameters(SimDelayMs, SimJitterMs, (int)SimDropRate);
+            Debug.Log($"[UtpBackend] Debug simulator: delay={SimDelayMs} jitter={SimJitterMs} drop={(int)SimDropRate}");
         }
     }
 }

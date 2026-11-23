@@ -5,7 +5,8 @@
         "NetProto.Core",
         "Unity.Netcode.Runtime",
         "Unity.Netcode.Components",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Collections"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

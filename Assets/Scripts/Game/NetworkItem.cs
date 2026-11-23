@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NetProto.Core;
 using Unity.Netcode;
 using UnityEngine;
@@ -156,7 +157,7 @@ namespace NetProto.Game
         {
             if (!IsServer || IsHeld) return;
             if (Vector3.Distance(clientPosition, transform.position) > GrabRange) return;
-            if (NetworkManager.Singleton.ConnectedClients.Find(c => c.ClientId == clientId) == null) return;
+            if (!NetworkManager.Singleton.ConnectedClientsIds.Contains(clientId)) return;
 
             _rb.isKinematic = true;
             _rb.linearVelocity = Vector3.zero;

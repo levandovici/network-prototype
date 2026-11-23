@@ -25,7 +25,7 @@ namespace NetProto.Game
         {
             _map = new InputActionMap("Game");
 
-            Move = _map.AddAction("Move", InputActionType.Value, expectedControlType: "Vector2");
+            Move = _map.AddAction("Move", InputActionType.Value);
             Move.AddCompositeBinding("2DVector")
                 .With("Up", "<Keyboard>/w")
                 .With("Down", "<Keyboard>/s")
