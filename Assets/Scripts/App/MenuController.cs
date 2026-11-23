@@ -88,7 +88,7 @@ namespace NetProto.App
             SetBusy(true);
             _status.text = "Starting host...";
             var result = await _session.HostAsync(cfg);
-            if (!result.Success) { _status.text = result.Message; SetBusy(false); }
+            if (!result.Success && _status != null) { _status.text = result.Message; SetBusy(false); }
         }
 
         async void Join(SessionConfig cfg)
@@ -96,7 +96,7 @@ namespace NetProto.App
             SetBusy(true);
             _status.text = "Connecting...";
             var result = await _session.JoinAsync(cfg);
-            if (!result.Success) { _status.text = result.Message; SetBusy(false); }
+            if (!result.Success && _status != null) { _status.text = result.Message; SetBusy(false); }
         }
 
         void SetBusy(bool busy)

@@ -30,6 +30,7 @@ namespace NetProto.App
 
             CliArgs.Current = CliArgs.Parse();
             var cli = CliArgs.Current;
+            Automation.ItemSpawnInterval = cli.AutoSpawnItems;
 
             var registry = Services.Registry;
             registry.Register<IPlayerIdentity>(new LocalGuidIdentity());
@@ -54,6 +55,7 @@ namespace NetProto.App
             session.Init(backend);
             registry.Register<ISessionService>(session);
             session.SessionEnded += OnSessionEnded;
+            session.SessionStarted += () => StartCoroutine(AutomationTimers(session));
 
             LoadingOverlay.Create();
 
@@ -86,6 +88,21 @@ namespace NetProto.App
                     Debug.LogError($"[AppInstaller] Missing network prefab Resources/{path}");
                 else
                     nm.AddNetworkPrefab(prefab);
+            }
+        }
+
+        static System.Collections.IEnumerator AutomationTimers(ISessionService session)
+        {
+            var cli = CliArgs.Current;
+            if (session.IsHost && cli.AutoStartGameDelay > 0f)
+            {
+                yield return new WaitForSecondsRealtime(cli.AutoStartGameDelay);
+                if (session.IsHost) session.StartGame();
+            }
+            if (cli.AutoLeaveDelay > 0f)
+            {
+                yield return new WaitForSecondsRealtime(cli.AutoLeaveDelay);
+                session.Leave();
             }
         }
 

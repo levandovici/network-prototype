@@ -15,12 +15,19 @@ namespace NetProto.App
         public static CliArgs Current { get; set; } = new CliArgs();
 
         public string PlayerName = "Player";
+        public string PlayerIdOverride;
         public string Address = "127.0.0.1";
         public ushort Port = SessionProtocol.DefaultPort;
         public int MaxPlayers = SessionProtocol.DefaultMaxPlayers;
         public string Backend = "utp";
         public bool AutoHost;
         public bool AutoJoin;
+        /// <summary>Host: auto-press Start N seconds after entering the lobby. Testing aid.</summary>
+        public float AutoStartGameDelay;
+        /// <summary>Auto-leave the session N seconds after joining. Testing aid.</summary>
+        public float AutoLeaveDelay;
+        /// <summary>Auto-spawn a physics item every N seconds. Testing aid.</summary>
+        public float AutoSpawnItems;
         public int SimDelay;
         public int SimJitter;
         public float SimDrop;
@@ -38,12 +45,16 @@ namespace NetProto.App
                 switch (key)
                 {
                     case "name": args.PlayerName = val; break;
+                    case "id": args.PlayerIdOverride = val; break;
                     case "ip": args.Address = val; break;
                     case "port": if (ushort.TryParse(val, out var p)) args.Port = p; break;
                     case "maxplayers": if (int.TryParse(val, out var mp)) args.MaxPlayers = Mathf.Clamp(mp, 1, SessionProtocol.AbsoluteMaxPlayers); break;
                     case "backend": args.Backend = val; break;
                     case "host": args.AutoHost = true; break;
                     case "join": args.AutoJoin = true; break;
+                    case "startgame": if (float.TryParse(val, out var sg)) args.AutoStartGameDelay = sg; break;
+                    case "leave": if (float.TryParse(val, out var lv)) args.AutoLeaveDelay = lv; break;
+                    case "spawn": if (float.TryParse(val, out var sp)) args.AutoSpawnItems = sp; break;
                     case "sim":
                         var parts = val.Split(',');
                         if (parts.Length > 0) int.TryParse(parts[0], out args.SimDelay);
@@ -58,7 +69,8 @@ namespace NetProto.App
         public SessionConfig ToConfig(IPlayerIdentity identity, string displayNameOverride = null)
         {
             var name = !string.IsNullOrWhiteSpace(displayNameOverride) ? displayNameOverride : PlayerName;
-            return new SessionConfig(Address, Port, Mathf.Clamp(MaxPlayers, 1, SessionProtocol.AbsoluteMaxPlayers), name, identity.PlayerId);
+            var playerId = !string.IsNullOrWhiteSpace(PlayerIdOverride) ? PlayerIdOverride : identity.PlayerId;
+            return new SessionConfig(Address, Port, Mathf.Clamp(MaxPlayers, 1, SessionProtocol.AbsoluteMaxPlayers), name, playerId);
         }
     }
 

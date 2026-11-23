@@ -159,9 +159,9 @@ namespace NetProto.Game
             if (Vector3.Distance(clientPosition, transform.position) > GrabRange) return;
             if (!NetworkManager.Singleton.ConnectedClientsIds.Contains(clientId)) return;
 
-            _rb.isKinematic = true;
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
+            _rb.isKinematic = true;
             _lastWriterPos = transform.position;
             HolderId.Value = clientId;
             NetworkObject.ChangeOwnership(clientId);

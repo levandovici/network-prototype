@@ -19,6 +19,13 @@ namespace NetProto.Core
         Steam = 1
     }
 
+    /// <summary>Headless-testing knobs, set from CLI args by the composition root.</summary>
+    public static class Automation
+    {
+        /// <summary>Owner characters auto-request an item spawn every N seconds. 0 = off.</summary>
+        public static float ItemSpawnInterval;
+    }
+
     /// <summary>Everything a session needs to start, resolved from CLI args / menu input.</summary>
     public readonly struct SessionConfig
     {

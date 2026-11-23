@@ -38,6 +38,7 @@ namespace NetProto.Game
         float _pitch;
         float _yaw;
         float _verticalVelocity;
+        float _autoSpawnTimer;
         Vector3 _serverPos; // host-side: latest position reported by the owner
 
         public Transform HoldSocket => _holdSocket;
@@ -172,6 +173,16 @@ namespace NetProto.Game
             {
                 var state = PlayerStateObject.Find(OwnerClientId);
                 if (state != null) state.CycleColorRpc();
+            }
+
+            if (Automation.ItemSpawnInterval > 0f)
+            {
+                _autoSpawnTimer += Time.deltaTime;
+                if (_autoSpawnTimer >= Automation.ItemSpawnInterval)
+                {
+                    _autoSpawnTimer = 0f;
+                    RequestSpawnItemRpc(transform.position + Vector3.up * 1.2f + LookDirection() * ItemSpawnDistance);
+                }
             }
 
             StreamSnapshot();

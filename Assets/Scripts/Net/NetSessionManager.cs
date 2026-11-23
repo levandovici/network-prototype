@@ -59,10 +59,21 @@ namespace NetProto.Net
         {
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _nm = GetComponent<NetworkManager>();
+            if (_nm.NetworkConfig != null) _nm.NetworkConfig.ConnectionApproval = true;
             _nm.ConnectionApprovalCallback = OnApproval;
             _nm.OnClientConnectedCallback += OnClientConnected;
             _nm.OnClientDisconnectCallback += OnClientDisconnected;
+        }
+
+        /// <summary>
+        /// CustomMessagingManager and SceneManager are created inside
+        /// StartHost/StartClient, so these hooks are installed right after a
+        /// successful start (and re-installed after every Shutdown).
+        /// </summary>
+        void PostStartInit()
+        {
             _nm.CustomMessagingManager.RegisterNamedMessageHandler(KickMessageName, OnKickNotice);
+            _nm.SceneManager.OnSceneEvent += OnSceneEvent;
         }
 
         // ---------------------------------------------------------------- host/join
@@ -82,14 +93,17 @@ namespace NetProto.Net
             _kickReceived = false;
             _joinTimedOut = false;
             _joinTcs = new TaskCompletionSource<JoinResult>();
+            // The host's own approval+connect fires synchronously inside
+            // StartHost and clears _joinTcs — capture the task up front.
+            var task = _joinTcs.Task;
 
             if (!_nm.StartHost())
             {
-                var fail = JoinResult.Fail(SessionEndReason.TransportError, "Failed to start host");
-                _joinTcs.TrySetResult(fail);
-                return _joinTcs.Task;
+                _joinTcs.TrySetResult(JoinResult.Fail(SessionEndReason.TransportError, "Failed to start host"));
+                return task;
             }
-            return _joinTcs.Task;
+            PostStartInit();
+            return task;
         }
 
         public Task<JoinResult> JoinAsync(SessionConfig cfg, CancellationToken ct = default)
@@ -107,15 +121,16 @@ namespace NetProto.Net
             _kickReceived = false;
             _joinTimedOut = false;
             _joinTcs = new TaskCompletionSource<JoinResult>();
+            var task = _joinTcs.Task;
 
             StartCoroutine(JoinTimeoutWatchdog(cfg, 15f));
             if (!_nm.StartClient())
             {
-                var fail = JoinResult.Fail(SessionEndReason.TransportError, "Failed to start client");
-                _joinTcs.TrySetResult(fail);
-                return _joinTcs.Task;
+                _joinTcs.TrySetResult(JoinResult.Fail(SessionEndReason.TransportError, "Failed to start client"));
+                return task;
             }
-            return _joinTcs.Task;
+            PostStartInit();
+            return task;
         }
 
         IEnumerator JoinTimeoutWatchdog(SessionConfig cfg, float seconds)
@@ -164,38 +179,45 @@ namespace NetProto.Net
             res.CreatePlayerObject = false;
             res.Approved = false;
 
+            void Reject(RejectReason reason)
+            {
+                res.Reason = reason.ToString();
+                Debug.Log($"[NetSessionManager] Rejected client {req.ClientNetworkId}: {reason}");
+            }
+
             if (!ConnectionProtocol.TryDecode(req.Payload, out var cr))
             {
-                res.Reason = RejectReason.BadPayload.ToString();
+                Reject(RejectReason.BadPayload);
                 return;
             }
             if (!string.Equals(cr.BuildVersion, _cfg.BuildVersion, StringComparison.Ordinal))
             {
-                res.Reason = RejectReason.VersionMismatch.ToString();
+                Reject(RejectReason.VersionMismatch);
                 return;
             }
             if (_bannedPlayerIds.Contains(cr.PlayerId))
             {
-                res.Reason = RejectReason.Kicked.ToString();
+                Reject(RejectReason.Kicked);
                 return;
             }
             foreach (var kv in _playerIdsByClient)
             {
                 if (kv.Value == cr.PlayerId)
                 {
-                    res.Reason = RejectReason.DuplicatePlayer.ToString();
+                    Reject(RejectReason.DuplicatePlayer);
                     return;
                 }
             }
             if (_nm.ConnectedClientsIds.Count >= MaxPlayers)
             {
-                res.Reason = RejectReason.SessionFull.ToString();
+                Reject(RejectReason.SessionFull);
                 return;
             }
 
             res.Approved = true;
             _namesByClient[req.ClientNetworkId] = cr.PlayerName;
             _playerIdsByClient[req.ClientNetworkId] = cr.PlayerId;
+            Debug.Log($"[NetSessionManager] Approved '{cr.PlayerName}' ({cr.PlayerId}) as client {req.ClientNetworkId}");
         }
 
         // ---------------------------------------------------------------- connect/disconnect
@@ -218,7 +240,6 @@ namespace NetProto.Net
             {
                 SpawnSessionSyncObject();
                 // Move everyone into the networked lobby scene.
-                _nm.SceneManager.OnSceneEvent += OnSceneEvent;
                 _nm.SceneManager.LoadScene(SessionProtocol.LobbyScene, LoadSceneMode.Single);
             }
             else
@@ -250,6 +271,7 @@ namespace NetProto.Net
 
         void OnClientDisconnected(ulong clientId)
         {
+            Debug.Log($"[NetSessionManager] Client {clientId} disconnected (server={_nm.IsServer})");
             if (_nm.IsServer)
             {
                 _namesByClient.Remove(clientId);
@@ -325,9 +347,12 @@ namespace NetProto.Net
 
             _pendingLoads.Remove(sceneEvent.ClientId);
 
-            bool isGame = string.Equals(sceneEvent.SceneName, SessionProtocol.GameScene, StringComparison.Ordinal);
+            bool isGame = string.Equals(SceneManager.GetActiveScene().name, SessionProtocol.GameScene, StringComparison.Ordinal);
             if (isGame && Services.TryGet<ISessionHooks>(out var hooks))
+            {
+                Debug.Log($"[NetSessionManager] Client {sceneEvent.ClientId} loaded game scene");
                 hooks.ServerClientLoadedGame(sceneEvent.ClientId);
+            }
 
             MaybeFinishLoad();
         }
