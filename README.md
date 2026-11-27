@@ -27,8 +27,9 @@ NetProto.exe -name=Bob   -join -ip=127.0.0.1        # join
 NetProto.exe -id=<string>                           # override the persisted PlayerId
                                                     # (needed for a 2nd instance on one PC,
                                                     #  both share the saved GUID otherwise)
-NetProto.exe -sim=150,30,5                          # UTP debug simulator:
-                                                    # delay ms, jitter ms, drop %
+NetProto.exe -sim=75,15,5                           # UTP network simulator: send delay ms,
+                                                    # jitter ms, drop %. Applies per instance;
+                                                    # use on both peers (75 ms each way ≈150 ms RTT)
 NetProto.exe -startgame=10                          # host auto-starts after N sec
 NetProto.exe -spawn=5 -leave=60                     # testing aids
 ```
@@ -51,7 +52,8 @@ NetProto.Net     NetSessionManager (ISessionService): host/join, connection
                  (loading screen control).
 NetProto.Utp     UtpBackend: the ONLY type that touches UnityTransport.
 NetProto.Game    PlayerStateObject, PlayerCharacter, NetworkItem,
-                 SnapshotBuffer, GameSessionHooks (ISessionHooks), GameScene.
+                 SnapshotBuffer, GameSessionHooks (ISessionHooks), GameScene,
+                 PingReporter.
 NetProto.App     Composition root (AppInstaller), CLI args, code-built uGUI
                  (menu/lobby/HUD/player list), service stubs.
 NetProto.EditorTools  ProjectSetup (generates prefabs/scenes/build settings),
@@ -118,13 +120,16 @@ character and clears their loading screen.
 **Disconnects.** Kick = reliable named message, then a delayed
 `DisconnectClient` so the reason survives. Client disconnect (incl. Alt+F4)
 fires `OnClientDisconnected` on the host → roster entry despawns → items drop.
-Host shutdown → clients get `OnClientDisconnected(LocalClientId)` →
+Item objects use `DontDestroyWithOwner`, so Netcode returns a disconnected
+holder's items to the host instead of despawning them before cleanup. Host
+shutdown → clients get `OnClientDisconnected(LocalClientId)` →
 `SessionEnded(HostDisconnected)` → back to menu with a message. No host
 migration (not required).
 
-**Traffic.** Unreliable 20 Hz transform streams for characters and items —
-nothing else moves per frame. Roster is `NetworkVariable` delta-sync.
-Ping is transport RTT read once a second.
+**Traffic.** Unreliable-sequenced 20 Hz transform streams for characters and
+items — nothing else moves per frame. Sequencing drops packets that arrive
+after a newer snapshot, while loss is still skipped without retransmission.
+Roster is `NetworkVariable` delta-sync. Ping is transport RTT read once a second.
 
 ## Stats / Achievements seam
 

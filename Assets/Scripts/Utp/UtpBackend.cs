@@ -2,6 +2,7 @@ using NetProto.Core;
 using NetProto.Net;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport;
 using UnityEngine;
 
 namespace NetProto.Utp
@@ -24,9 +25,9 @@ namespace NetProto.Utp
 
         public NetworkTransport InstallTransport(NetworkManager manager)
         {
-            _transport = manager.GetComponent<UnityTransport>();
+            _transport = manager.GetComponent<SequencedUtpTransport>();
             if (_transport == null)
-                _transport = manager.gameObject.AddComponent<UnityTransport>();
+                _transport = manager.gameObject.AddComponent<SequencedUtpTransport>();
             ApplySimulator();
             return _transport;
         }
@@ -54,9 +55,64 @@ namespace NetProto.Utp
 
         void ApplySimulator()
         {
-            if (SimDelayMs <= 0 && SimJitterMs <= 0 && SimDropRate <= 0f) return;
-            _transport.SetDebugSimulatorParameters(SimDelayMs, SimJitterMs, (int)SimDropRate);
-            Debug.Log($"[UtpBackend] Debug simulator: delay={SimDelayMs} jitter={SimJitterMs} drop={(int)SimDropRate}");
+            if (SimDelayMs <= 0 && SimJitterMs <= 0 && SimDropRate <= 0f)
+            {
+                if (UnityTransport.s_DriverConstructor is SimulatedUtpDriverConstructor)
+                    UnityTransport.s_DriverConstructor = null;
+                return;
+            }
+
+            UnityTransport.s_DriverConstructor = new SimulatedUtpDriverConstructor(SimDelayMs, SimJitterMs, SimDropRate);
+            Debug.Log($"[UtpBackend] Network simulator: send delay={SimDelayMs}ms jitter={SimJitterMs}ms drop={SimDropRate}%");
+        }
+    }
+
+    /// <summary>
+    /// Driver constructor that enables Unity Transport's network simulator layer.
+    /// Unlike the removed UnityTransport debug-simulator shim, this affects real
+    /// driver traffic below the reliability layer, so dropped reliable packets
+    /// are retransmitted instead of permanently losing NGO messages.
+    /// </summary>
+    sealed class SimulatedUtpDriverConstructor : INetworkStreamDriverConstructor
+    {
+        readonly int _delayMs;
+        readonly int _jitterMs;
+        readonly float _dropPercent;
+
+        public SimulatedUtpDriverConstructor(int delayMs, int jitterMs, float dropPercent)
+        {
+            _delayMs = Mathf.Max(0, delayMs);
+            _jitterMs = Mathf.Max(0, jitterMs);
+            _dropPercent = Mathf.Clamp(dropPercent, 0f, 100f);
+        }
+
+        public void CreateDriver(
+            UnityTransport transport,
+            out NetworkDriver driver,
+            out NetworkPipeline unreliableFragmentedPipeline,
+            out NetworkPipeline unreliableSequencedFragmentedPipeline,
+            out NetworkPipeline reliableSequencedPipeline)
+        {
+            var settings = transport.GetDefaultNetworkSettings();
+            settings.WithNetworkSimulatorParameters(
+                receivePacketLossPercent: 0f,
+                sendPacketLossPercent: _dropPercent,
+                sendDelayMS: (uint)_delayMs,
+                sendJitterMS: (uint)_jitterMs);
+
+            driver = transport.UseWebSockets
+                ? NetworkDriver.Create(new WebSocketNetworkInterface(), settings)
+                : NetworkDriver.Create(new UDPNetworkInterface(), settings);
+
+            transport.GetDefaultPipelineConfigurations(
+                ref driver,
+                out var unreliableFragmentedPipelineStages,
+                out var unreliableSequencedFragmentedPipelineStages,
+                out var reliableSequencedPipelineStages);
+
+            unreliableFragmentedPipeline = driver.CreatePipeline(unreliableFragmentedPipelineStages);
+            unreliableSequencedFragmentedPipeline = driver.CreatePipeline(unreliableSequencedFragmentedPipelineStages);
+            reliableSequencedPipeline = driver.CreatePipeline(reliableSequencedPipelineStages);
         }
     }
 }

@@ -8,7 +8,7 @@ namespace NetProto.App
     /// Command-line configuration. Supported:
     ///   -name=Alice -ip=127.0.0.1 -port=7777 -maxplayers=4 -backend=utp
     ///   -host | -join                      (auto start on menu load)
-    ///   -sim=delay,jitter,drop             (UTP debug simulator, e.g. -sim=150,30,5)
+    ///   -sim=delay,jitter,drop             (UTP send simulator, e.g. -sim=75,15,5)
     /// </summary>
     public sealed class CliArgs
     {
