@@ -135,7 +135,7 @@ namespace NetProto.Game
         // ---------------------------------------------------------------- replication
 
         /// <summary>Holder -> host while carrying the item.</summary>
-        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Owner)]
         void SubmitTransformRpc(Vector3 pos, Quaternion rot)
         {
             _lastWriterPos = pos;
@@ -143,7 +143,7 @@ namespace NetProto.Game
         }
 
         /// <summary>Authority -> everyone; the writer ignores its own echo.</summary>
-        [Rpc(SendTo.Everyone, Delivery = RpcDelivery.Unreliable)]
+        [Rpc(SendTo.Everyone, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
         void BroadcastTransformRpc(Vector3 pos, Quaternion rot)
         {
             if (IsWriter) return;

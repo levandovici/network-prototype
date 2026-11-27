@@ -232,14 +232,21 @@ namespace NetProto.Game
             if (_sendTimer < SendInterval) return;
             _sendTimer = 0f;
 
-            if (IsServer) BroadcastSnapshotRpc(transform.position, _yaw);
-            else SubmitSnapshotRpc(transform.position, _yaw);
+            if (IsServer)
+            {
+                _serverPos = transform.position;
+                BroadcastSnapshotRpc(transform.position, _yaw);
+            }
+            else
+            {
+                SubmitSnapshotRpc(transform.position, _yaw);
+            }
         }
 
         // ---------------------------------------------------------------- replication
 
         /// <summary>Owner (a client) -> host. Unreliable: stale snapshots are useless.</summary>
-        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Owner)]
         void SubmitSnapshotRpc(Vector3 pos, float yaw)
         {
             _serverPos = pos;
@@ -247,7 +254,7 @@ namespace NetProto.Game
         }
 
         /// <summary>Host -> everyone but the owner (and the host, via its own buffer).</summary>
-        [Rpc(SendTo.NotOwner, Delivery = RpcDelivery.Unreliable)]
+        [Rpc(SendTo.NotOwner, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
         void BroadcastSnapshotRpc(Vector3 pos, float yaw)
         {
             _snap?.Add(pos, Quaternion.Euler(0f, yaw, 0f));
@@ -255,7 +262,7 @@ namespace NetProto.Game
 
         // ---------------------------------------------------------------- item requests (server-validated)
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RequestSpawnItemRpc(Vector3 position)
         {
             // Sanity: spawn point must be near the requester's real position.
@@ -263,7 +270,7 @@ namespace NetProto.Game
             ItemServer.Spawn(position);
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RequestGrabRpc(ulong itemNetworkId)
         {
             var item = NetworkItem.Find(itemNetworkId);
@@ -271,21 +278,21 @@ namespace NetProto.Game
             item.ServerTryGrab(OwnerClientId, _serverPos);
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RequestReleaseRpc()
         {
             var item = FindHeldItemOnServer();
             item?.ServerRelease(OwnerClientId, Vector3.zero, false);
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RequestThrowRpc(Vector3 velocity)
         {
             var item = FindHeldItemOnServer();
             item?.ServerRelease(OwnerClientId, velocity, true);
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RequestDeleteRpc()
         {
             var item = FindHeldItemOnServer();

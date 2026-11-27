@@ -10,13 +10,13 @@ namespace NetProto.Net
     /// </summary>
     public sealed class NetSessionSync : NetworkBehaviour
     {
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         public void ShowLoadingRpc(string message)
         {
             if (Services.TryGet<ILoadingScreen>(out var screen)) screen.Show(message);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         public void HideLoadingRpc()
         {
             if (Services.TryGet<ILoadingScreen>(out var screen)) screen.Hide();

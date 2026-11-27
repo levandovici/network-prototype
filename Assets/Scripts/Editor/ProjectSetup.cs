@@ -97,7 +97,8 @@ namespace NetProto.EditorTools
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = "PhysicsItem";
             go.transform.localScale = Vector3.one * 0.35f;
-            go.AddComponent<NetworkObject>();
+            var netObj = go.AddComponent<NetworkObject>();
+            netObj.DontDestroyWithOwner = true;
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 1f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;

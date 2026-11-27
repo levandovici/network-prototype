@@ -11,14 +11,13 @@ namespace NetProto.Net
 
         public static byte[] Encode(in ConnectRequest req)
         {
-            var writer = new FastBufferWriter(512, Allocator.Temp);
-            using (writer)
+            using (var writer = new FastBufferWriter(512, Allocator.Temp))
             {
                 writer.WriteValueSafe(req.BuildVersion ?? string.Empty);
                 writer.WriteValueSafe(req.PlayerId ?? string.Empty);
                 writer.WriteValueSafe(req.PlayerName ?? string.Empty);
+                return writer.ToArray();
             }
-            return writer.ToArray();
         }
 
         public static bool TryDecode(byte[] payload, out ConnectRequest req)

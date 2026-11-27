@@ -68,7 +68,7 @@ namespace NetProto.Game
         void OnAnyChanged<T>(T prev, T cur) => Changed?.Invoke(this);
 
         /// <summary>Called by the owning client (hotkey). Server is the only writer.</summary>
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         public void CycleColorRpc()
         {
             ColorIndex.Value = (ColorIndex.Value + 1) % Palette.Length;
