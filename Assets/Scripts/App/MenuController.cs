@@ -1,3 +1,4 @@
+using System.Collections;
 using NetProto.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +14,7 @@ namespace NetProto.App
         Text _status;
         Button _hostBtn, _joinBtn;
         bool _busy;
-        bool _autoStarted;
+        static bool _autoStarted;
 
         void Start()
         {
@@ -34,6 +35,7 @@ namespace NetProto.App
                 _autoStarted = true;
                 var cfg = cli.ToConfig(_identity);
                 if (cli.AutoHost) Host(cfg);
+                else if (cli.AutoJoinDelay > 0f) StartCoroutine(DelayedJoin(cfg, cli.AutoJoinDelay));
                 else Join(cfg);
             }
         }
@@ -78,6 +80,13 @@ namespace NetProto.App
             if (int.TryParse(_maxField.text, out var mp)) cli.MaxPlayers = Mathf.Clamp(mp, 1, SessionProtocol.AbsoluteMaxPlayers);
             cli.Address = string.IsNullOrWhiteSpace(_ipField.text) ? "127.0.0.1" : _ipField.text.Trim();
             return cli.ToConfig(_identity, _nameField.text.Trim());
+        }
+
+        IEnumerator DelayedJoin(SessionConfig cfg, float delay)
+        {
+            _status.text = $"Joining in {delay:0}s...";
+            yield return new WaitForSecondsRealtime(delay);
+            Join(cfg);
         }
 
         void OnHost() => Host(ReadConfig());

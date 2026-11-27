@@ -32,6 +32,9 @@ NetProto.exe -sim=75,15,5                           # UTP network simulator: sen
                                                     # use on both peers (75 ms each way ≈150 ms RTT)
 NetProto.exe -startgame=10                          # host auto-starts after N sec
 NetProto.exe -spawn=5 -leave=60                     # testing aids
+NetProto.exe -demo                                  # scripted spawn/grab/throw/color/movement demo
+NetProto.exe -joindelay=15                          # wait N sec in the menu, then auto-join
+NetProto.exe -kickat=45                             # host auto-kicks the latest client after N sec
 ```
 
 **Controls:** WASD move · Space jump · Mouse look · **E** grab / drop ·

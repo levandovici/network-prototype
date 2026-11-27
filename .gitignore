@@ -36,3 +36,5 @@ sysinfo.txt
 
 # Steam app id should not be committed for real games; kept out intentionally
 steam_appid.txt
+
+Dist/

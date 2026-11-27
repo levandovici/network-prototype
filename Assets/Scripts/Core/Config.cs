@@ -24,6 +24,8 @@ namespace NetProto.Core
     {
         /// <summary>Owner characters auto-request an item spawn every N seconds. 0 = off.</summary>
         public static float ItemSpawnInterval;
+        /// <summary>Owner characters run a deterministic spawn/grab/throw/color/movement demo script.</summary>
+        public static bool DemoActions;
     }
 
     /// <summary>Everything a session needs to start, resolved from CLI args / menu input.</summary>

@@ -1,5 +1,6 @@
 using NetProto.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace NetProto.App
@@ -13,6 +14,32 @@ namespace NetProto.App
         Text _message;
 
         public bool Visible { get; private set; }
+
+        void OnEnable()
+        {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        void OnDisable()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (!Visible) return;
+            if (scene.name == SessionProtocol.LobbyScene || scene.name == SessionProtocol.GameScene)
+                Hide();
+        }
+
+        void Update()
+        {
+            if (!Visible) return;
+            var sceneName = SceneManager.GetActiveScene().name;
+            if (sceneName == SessionProtocol.GameScene ||
+                (sceneName == SessionProtocol.LobbyScene && _message.text == "Joining session..."))
+                Hide();
+        }
 
         public static LoadingOverlay Create()
         {

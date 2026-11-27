@@ -22,12 +22,18 @@ namespace NetProto.App
         public string Backend = "utp";
         public bool AutoHost;
         public bool AutoJoin;
+        /// <summary>Delay the automatic join by N seconds while staying on the menu. Testing aid.</summary>
+        public float AutoJoinDelay;
         /// <summary>Host: auto-press Start N seconds after entering the lobby. Testing aid.</summary>
         public float AutoStartGameDelay;
         /// <summary>Auto-leave the session N seconds after joining. Testing aid.</summary>
         public float AutoLeaveDelay;
         /// <summary>Auto-spawn a physics item every N seconds. Testing aid.</summary>
         public float AutoSpawnItems;
+        /// <summary>Run a deterministic grab/throw/color/movement script after character spawn. Testing aid.</summary>
+        public bool DemoActions;
+        /// <summary>Host: auto-kick the latest non-host client N seconds after hosting. Testing aid.</summary>
+        public float AutoKickDelay;
         public int SimDelay;
         public int SimJitter;
         public float SimDrop;
@@ -52,9 +58,12 @@ namespace NetProto.App
                     case "backend": args.Backend = val; break;
                     case "host": args.AutoHost = true; break;
                     case "join": args.AutoJoin = true; break;
+                    case "joindelay": if (float.TryParse(val, out var jd)) args.AutoJoinDelay = jd; break;
                     case "startgame": if (float.TryParse(val, out var sg)) args.AutoStartGameDelay = sg; break;
                     case "leave": if (float.TryParse(val, out var lv)) args.AutoLeaveDelay = lv; break;
                     case "spawn": if (float.TryParse(val, out var sp)) args.AutoSpawnItems = sp; break;
+                    case "demo": args.DemoActions = true; break;
+                    case "kickat": if (float.TryParse(val, out var kk)) args.AutoKickDelay = kk; break;
                     case "sim":
                         var parts = val.Split(',');
                         if (parts.Length > 0) int.TryParse(parts[0], out args.SimDelay);

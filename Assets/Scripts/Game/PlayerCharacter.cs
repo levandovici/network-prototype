@@ -39,6 +39,9 @@ namespace NetProto.Game
         float _yaw;
         float _verticalVelocity;
         float _autoSpawnTimer;
+        float _demoTime;
+        float _demoStageTime;
+        int _demoStage;
         Vector3 _serverPos; // host-side: latest position reported by the owner
 
         public Transform HoldSocket => _holdSocket;
@@ -133,7 +136,7 @@ namespace NetProto.Game
         void UpdateOwner()
         {
             bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
-            if (!cursorLocked)
+            if (!cursorLocked && !Automation.DemoActions)
             {
                 // Pause menu open: keep streaming so others still see us idle.
                 StreamSnapshot();
@@ -147,6 +150,8 @@ namespace NetProto.Game
             _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
 
             var mv = _input.Move.ReadValue<UnityEngine.Vector2>();
+            if (Automation.DemoActions && _demoStage >= 4)
+                mv = DemoMoveVector();
             Vector3 planar = transform.TransformDirection(new Vector3(mv.x, 0f, mv.y));
             if (planar.sqrMagnitude > 1f) planar.Normalize();
 
@@ -185,7 +190,109 @@ namespace NetProto.Game
                 }
             }
 
+            if (Automation.DemoActions) UpdateDemoActions();
+
             StreamSnapshot();
+        }
+
+        // Deterministic recordable smoke/demo script: spawn, grab, throw, recolor,
+        // then walk a small square. Enabled only by the -demo CLI flag.
+        void UpdateDemoActions()
+        {
+            _demoTime += Time.deltaTime;
+            _demoStageTime += Time.deltaTime;
+
+            switch (_demoStage)
+            {
+                case 0:
+                    Vector3 toCenter = -transform.position;
+                    toCenter.y = 0f;
+                    if (toCenter.sqrMagnitude > 0.001f)
+                        _yaw = Mathf.Atan2(toCenter.x, toCenter.z) * Mathf.Rad2Deg;
+                    _pitch = 20f;
+                    if (_demoStageTime >= 1.2f)
+                    {
+                        RequestSpawnItemRpc(transform.position + Vector3.up * 1.2f + LookDirection() * ItemSpawnDistance);
+                        SetDemoStage(1);
+                    }
+                    break;
+                case 1:
+                    if (_demoStageTime >= 1.5f)
+                    {
+                        var item = FindNearestFreeItem(4f);
+                        if (item != null)
+                        {
+                            FaceItem(item);
+                            RequestGrabRpc(item.NetworkObjectId);
+                            SetDemoStage(2);
+                        }
+                        else if (_demoStageTime >= 5f)
+                        {
+                            SetDemoStage(2);
+                        }
+                    }
+                    break;
+                case 2:
+                    if (FindHeldItem() != null && _demoStageTime >= 1f)
+                    {
+                        _pitch = -5f;
+                        TryThrow();
+                        SetDemoStage(3);
+                    }
+                    else if (_demoStageTime >= 7f)
+                    {
+                        SetDemoStage(3);
+                    }
+                    break;
+                case 3:
+                    if (_demoStageTime >= 1f)
+                    {
+                        var state = PlayerStateObject.Find(OwnerClientId);
+                        if (state != null) state.CycleColorRpc();
+                        SetDemoStage(4);
+                    }
+                    break;
+            }
+        }
+
+        void SetDemoStage(int stage)
+        {
+            _demoStage = stage;
+            _demoStageTime = 0f;
+        }
+
+        NetworkItem FindNearestFreeItem(float maxDistance)
+        {
+            NetworkItem best = null;
+            float bestDistance = maxDistance;
+            foreach (var item in NetworkItem.All)
+            {
+                if (item.IsHeld) continue;
+                float distance = Vector3.Distance(transform.position, item.transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = item;
+                }
+            }
+            return best;
+        }
+
+        void FaceItem(NetworkItem item)
+        {
+            Vector3 flat = item.transform.position - transform.position;
+            flat.y = 0f;
+            if (flat.sqrMagnitude > 0.001f)
+                _yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+        }
+
+        Vector2 DemoMoveVector()
+        {
+            float phase = _demoStageTime % 8f;
+            if (phase < 2f) return new Vector2(0f, 1f);
+            if (phase < 4f) return new Vector2(1f, 0f);
+            if (phase < 6f) return new Vector2(0f, -1f);
+            return new Vector2(-1f, 0f);
         }
 
         Vector3 LookDirection()

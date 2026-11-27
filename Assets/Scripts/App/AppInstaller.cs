@@ -31,6 +31,7 @@ namespace NetProto.App
             CliArgs.Current = CliArgs.Parse();
             var cli = CliArgs.Current;
             Automation.ItemSpawnInterval = cli.AutoSpawnItems;
+            Automation.DemoActions = cli.DemoActions;
 
             var registry = Services.Registry;
             registry.Register<IPlayerIdentity>(new LocalGuidIdentity());
@@ -100,6 +101,26 @@ namespace NetProto.App
                 yield return new WaitForSecondsRealtime(cli.AutoStartGameDelay);
                 if (session.IsHost) session.StartGame();
             }
+            if (session.IsHost && cli.AutoKickDelay > 0f)
+            {
+                yield return new WaitForSecondsRealtime(cli.AutoKickDelay);
+                var nm = NetworkManager.Singleton;
+                if (session.IsHost && nm != null)
+                {
+                    ulong target = 0;
+                    bool found = false;
+                    foreach (var id in nm.ConnectedClientsIds)
+                    {
+                        if (id == nm.LocalClientId) continue;
+                        if (!found || id > target)
+                        {
+                            target = id;
+                            found = true;
+                        }
+                    }
+                    if (found) session.KickPlayer(target);
+                }
+            }
             if (cli.AutoLeaveDelay > 0f)
             {
                 yield return new WaitForSecondsRealtime(cli.AutoLeaveDelay);
@@ -109,12 +130,9 @@ namespace NetProto.App
 
         static void OnSessionEnded(SessionEndInfo info)
         {
-            if (info.Reason != SessionEndReason.LeftBySelf || !string.IsNullOrEmpty(info.Message))
-                SessionMessages.LastSessionEnd = string.IsNullOrEmpty(info.Message)
-                    ? ReasonText.Describe(info.Reason)
-                    : info.Message;
-            else
-                SessionMessages.LastSessionEnd = string.Empty;
+            SessionMessages.LastSessionEnd = string.IsNullOrEmpty(info.Message)
+                ? ReasonText.Describe(info.Reason)
+                : info.Message;
 
             if (SceneManager.GetActiveScene().name != SessionProtocol.MenuScene)
                 SceneManager.LoadScene(SessionProtocol.MenuScene);
