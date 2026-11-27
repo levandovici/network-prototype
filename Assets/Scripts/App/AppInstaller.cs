@@ -58,6 +58,7 @@ namespace NetProto.App
             session.SessionStarted += () => StartCoroutine(AutomationTimers(session));
 
             LoadingOverlay.Create();
+            PingReporter.Create();
 
             SceneManager.LoadScene(SessionProtocol.MenuScene);
         }

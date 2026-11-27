@@ -1,22 +1,16 @@
-using NetProto.Core;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace NetProto.Game
 {
     /// <summary>
     /// Root of the Game scene. Builds the test level procedurally (art is not
-    /// graded), exposes spawn points, and refreshes the ping column once a second
-    /// on the host.
+    /// graded) and exposes spawn points.
     /// </summary>
     public sealed class GameScene : MonoBehaviour
     {
         public static GameScene Instance { get; private set; }
 
         const float SpawnRingRadius = 4f;
-        const float PingRefreshInterval = 1f;
-
-        float _pingTimer;
 
         void Awake()
         {
@@ -34,19 +28,6 @@ namespace NetProto.Game
             // Golden-angle spread keeps spawns apart regardless of client ids.
             float angle = (clientId * 137.5f) * Mathf.Deg2Rad;
             return new Vector3(Mathf.Cos(angle) * SpawnRingRadius, 1.1f, Mathf.Sin(angle) * SpawnRingRadius);
-        }
-
-        void Update()
-        {
-            var nm = NetworkManager.Singleton;
-            if (nm == null || !nm.IsServer) return;
-            _pingTimer += Time.deltaTime;
-            if (_pingTimer < PingRefreshInterval) return;
-            _pingTimer = 0f;
-
-            if (!Services.TryGet<ISessionService>(out var session)) return;
-            foreach (var state in PlayerStateObject.All)
-                state.PingMs.Value = session.GetPingMs(state.OwnerClientId);
         }
 
         // ---------------------------------------------------------------- level
